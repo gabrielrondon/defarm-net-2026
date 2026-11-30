@@ -88,6 +88,8 @@ function SourceCard({ source }: { source: CheckSource }) {
   const CategoryIcon = categoryIcons[source.category] || FileText;
   const isPassed = source.status === "PASS";
   const isNA = source.status === "NOT_APPLICABLE";
+  // Fonte de desmatamento sem carga para esta área: não achou nada porque não olhou.
+  const notVerified = isNA && source.details?.verified === false;
 
   return (
     <Card className={cn(
@@ -116,6 +118,9 @@ function SourceCard({ source }: { source: CheckSource }) {
                   {source.severity}
                 </Badge>
               )}
+              {notVerified && (
+                <Badge variant="outline" className="text-xs border-amber-500/50 text-amber-600">Não verificado</Badge>
+              )}
               {source.cached && (
                 <Badge variant="secondary" className="text-xs">cache</Badge>
               )}
@@ -125,7 +130,7 @@ function SourceCard({ source }: { source: CheckSource }) {
             {source.details && Object.keys(source.details).length > 0 && (
               <div className="mt-3 bg-muted/50 rounded-lg p-3 space-y-1">
                 {Object.entries(source.details).map(([key, val]) => {
-                  if (key === "recommendation" || key === "coordinates") return null;
+                  if (key === "recommendation" || key === "coordinates" || key === "verified" || key === "coverage") return null;
                   return (
                     <div key={key} className="flex gap-2 text-xs">
                       <span className="text-muted-foreground font-mono min-w-[120px]">{key}:</span>
