@@ -90,7 +90,7 @@ function statusTone(s: string): { color: string; bg: string } {
   const u = (s || "").toUpperCase();
   if (["PASS", "COMPLIANT", "OK"].includes(u)) return { color: "hsl(var(--primary-deep))", bg: "hsl(var(--primary) / 0.12)" };
   if (["FAIL", "NON_COMPLIANT"].includes(u)) return { color: "hsl(var(--destructive))", bg: "hsl(var(--destructive) / 0.1)" };
-  if (["WARNING", "PARTIAL"].includes(u)) return { color: "hsl(38 92% 38%)", bg: "hsl(38 92% 50% / 0.13)" };
+  if (["WARNING", "PARTIAL", "INCOMPLETE"].includes(u)) return { color: "hsl(38 92% 38%)", bg: "hsl(38 92% 50% / 0.13)" };
   return { color: "hsl(var(--muted-foreground))", bg: "hsl(var(--muted) / 0.7)" };
 }
 

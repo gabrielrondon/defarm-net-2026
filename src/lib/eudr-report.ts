@@ -4,7 +4,7 @@
 // aqui como mapa bilíngue — é o que o spec prescreve como dado.
 import type { CheckReportRaw, CheckSourceRaw } from "@/lib/api/products";
 
-export type Verdict = "COMPLIANT" | "PARTIAL" | "NON_COMPLIANT";
+export type Verdict = "COMPLIANT" | "PARTIAL" | "INCOMPLETE" | "NON_COMPLIANT";
 export type SourceStatus = "PASS" | "WARNING" | "FAIL" | "NOT_APPLICABLE" | "ERROR";
 export type Severity = "LOW" | "MEDIUM" | "HIGH";
 export type Locale = "pt-BR" | "en";
@@ -80,6 +80,7 @@ function buildAlertOverlay(sources: EudrSourceN[]): unknown | undefined {
 export const VERDICT: Record<Verdict, { color: string; bg: string; label: Record<Locale, string> }> = {
   COMPLIANT: { color: "#1e6b46", bg: "#eef7f1", label: { "pt-BR": "Conforme (EUDR)", en: "Compliant (EUDR)" } },
   PARTIAL: { color: "#b45309", bg: "#fdf6e7", label: { "pt-BR": "Atenção — revisar", en: "Attention — review" } },
+  INCOMPLETE: { color: "#92400e", bg: "#fef3c7", label: { "pt-BR": "Incompleto: desmatamento não verificado", en: "Incomplete: deforestation not verified" } },
   NON_COMPLIANT: { color: "#b42318", bg: "#fdf0ee", label: { "pt-BR": "Não conforme (EUDR)", en: "Non-compliant (EUDR)" } },
 };
 
@@ -200,7 +201,7 @@ export function normalizeCheckReport(
 ): EudrReportData {
   const verdictRaw = (report.verdict ?? "").toUpperCase();
   const verdict: Verdict =
-    verdictRaw === "COMPLIANT" || verdictRaw === "PARTIAL" || verdictRaw === "NON_COMPLIANT"
+    verdictRaw === "COMPLIANT" || verdictRaw === "PARTIAL" || verdictRaw === "INCOMPLETE" || verdictRaw === "NON_COMPLIANT"
       ? (verdictRaw as Verdict)
       : "NON_COMPLIANT";
   const sources = (report.sources ?? []).map(normalizeSource);
@@ -233,6 +234,15 @@ export function verdictPhrase(data: EudrReportData, locale: Locale): string {
     return locale === "en"
       ? `No relevant deforestation after 2020 in the checked sources. Area: ${area}.`
       : `Sem desmate relevante após 2020 nas fontes consultadas. Área: ${area}.`;
+  }
+  if (data.verdict === "INCOMPLETE") {
+    const missing = data.sources
+      .filter((s) => s.status === "NOT_APPLICABLE" && (s.details as { verified?: unknown }).verified === false)
+      .map((s) => s.name)
+      .join(", ");
+    return locale === "en"
+      ? `Nothing failed, but these deforestation sources have no data loaded for this area yet: ${missing}. Compliance cannot be stated. Area: ${area}.`
+      : `Nada reprovou, mas estas fontes de desmatamento ainda não têm dado para esta área: ${missing}. Não dá para afirmar conformidade. Área: ${area}.`;
   }
   if (data.verdict === "PARTIAL") {
     const w = warns[0];

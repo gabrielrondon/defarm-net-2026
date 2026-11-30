@@ -39,7 +39,7 @@ export interface CheckResponse {
     value: any;
   };
   timestamp: string;
-  verdict: "COMPLIANT" | "NON_COMPLIANT" | "PARTIAL" | "INCONCLUSIVE";
+  verdict: "COMPLIANT" | "NON_COMPLIANT" | "PARTIAL" | "INCOMPLETE" | "INCONCLUSIVE" | "UNKNOWN";
   score: number;
   sources: CheckSource[];
   summary: {
