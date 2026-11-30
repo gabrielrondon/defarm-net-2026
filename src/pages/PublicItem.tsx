@@ -2302,9 +2302,9 @@ export default function PublicItem() {
   const copyText = async (value: string, label: string) => {
     try {
       await navigator.clipboard.writeText(value);
-      toast({ title: `${label} copiado` });
+      toast({ title: localized(metadataLocale, `${label} copiado`, `${label} copied`, `${label} copiado`) });
     } catch {
-      toast({ title: `Falha ao copiar ${label.toLowerCase()}`, variant: "destructive" });
+      toast({ title: localized(metadataLocale, `Falha ao copiar ${label.toLowerCase()}`, `Failed to copy ${label.toLowerCase()}`, `Fallo al copiar ${label.toLowerCase()}`), variant: "destructive" });
     }
   };
 
@@ -2330,9 +2330,9 @@ export default function PublicItem() {
     }
     const copied = await copyPromise;
     if (copied) {
-      toast({ title: shared ? "Compartilhado · link copiado" : "Link copiado" });
+      toast({ title: shared ? localized(metadataLocale, "Compartilhado · link copiado", "Shared · link copied", "Compartido · enlace copiado") : localized(metadataLocale, "Link copiado", "Link copied", "Enlace copiado") });
     } else if (!shared) {
-      toast({ title: "Falha ao compartilhar", variant: "destructive" });
+      toast({ title: localized(metadataLocale, "Falha ao compartilhar", "Failed to share", "Fallo al compartir"), variant: "destructive" });
     }
   };
 
@@ -3638,7 +3638,7 @@ export default function PublicItem() {
                             size="sm"
                             variant="outline"
                             className="h-7 text-xs"
-                            onClick={() => void copyText(proofs.identity_anchor!.transaction_hash, "Hash de identidade")}
+                            onClick={() => void copyText(proofs.identity_anchor!.transaction_hash, localized(metadataLocale, "Hash de identidade", "Identity hash", "Hash de identidad"))}
                           >
                             <Copy className="h-3 w-3 mr-1" />
                             {localized(metadataLocale, "Copiar hash", "Copy hash", "Copiar hash")}
