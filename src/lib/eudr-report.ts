@@ -91,6 +91,14 @@ export const STATUS: Record<SourceStatus, { color: string; bg: string; label: Re
   ERROR: { color: "#6b7280", bg: "#f3f4f6", label: { "pt-BR": "Indisponível", en: "Unavailable" } },
 };
 
+/** Fonte que não achou nada mas não foi carregada para a área: "não verificado", nunca OK. */
+export const NOT_VERIFIED_LABEL: Record<Locale, string> = { "pt-BR": "Não verificado", en: "Not verified" };
+
+export function statusLabel(s: { status: SourceStatus; details?: object }, locale: Locale): string {
+  if (s.status === "NOT_APPLICABLE" && (s.details as { verified?: unknown } | undefined)?.verified === false) return NOT_VERIFIED_LABEL[locale];
+  return STATUS[s.status].label[locale];
+}
+
 const LABELS: Record<string, Record<Locale, string>> = {
   tree_cover_loss_ha: { "pt-BR": "Perda de cobertura florestal (total)", en: "Tree cover loss (total)" },
   loss_post_2020_ha: { "pt-BR": "Perda de cobertura florestal pós-2020", en: "Forest loss after 2020" },

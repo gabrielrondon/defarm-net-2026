@@ -21,6 +21,7 @@ import { EudrMap } from "./EudrMap";
 import {
   VERDICT,
   STATUS,
+  statusLabel,
   labelOf,
   formatHa,
   formatCount,
@@ -292,7 +293,7 @@ function AuditLog({ sources, locale }: { sources: EudrSourceN[]; locale: Locale 
               <TableRow key={s.key}>
                 <TableCell className="text-xs">{s.name}</TableCell>
                 <TableCell className="text-xs" style={{ color: STATUS[s.status].color }}>
-                  {STATUS[s.status].label[locale]}
+                  {statusLabel(s, locale)}
                 </TableCell>
                 <TableCell className="text-xs text-muted-foreground">{s.evidence?.dataSource ?? "—"}</TableCell>
                 <TableCell className="text-xs text-muted-foreground">{s.evidence?.lastUpdate ?? "—"}</TableCell>
