@@ -55,7 +55,7 @@ import {
 } from "@/lib/defarm-api";
 import {
   eventTypeColors,
-  eventTypeLabels,
+  eventTypeLabel,
   eventTypeIcons,
   formatDateShort,
   REAL_LIFE_EVENT_TYPES,
@@ -512,6 +512,109 @@ const PAYLOAD_KEY_LABELS: Record<string, string> = {
   nota: "Observação",
 };
 
+const PAYLOAD_KEY_LABELS_EN: Record<string, string> = {
+  occurred_at: "Date",
+  birth_date_precision: "Date precision",
+  weight_kg: "Weight (kg)",
+  location: "Location",
+  source: "Source",
+  vaccine: "Vaccine",
+  dose: "Dose",
+  veterinarian: "Veterinarian",
+  lote_vacina: "Batch",
+  treatment: "Treatment",
+  dose_ml: "Dose (ml)",
+  reason: "Reason",
+  motivo_baixa: "Reason",
+  reactivation_reason: "Reason",
+  classification: "Classification",
+  category: "Category",
+  frame_score: "Frame",
+  musculosidade: "Muscling",
+  pelagem: "Coat",
+  acabamento_gordura: "Fat finish",
+  conformacao: "Conformation",
+  escore_corporal: "Body condition score",
+  aptidao_reprodutiva: "Reproductive fitness",
+  peso_estimado_carcaca_kg: "Est. carcass (kg)",
+  from_location: "Origin",
+  to_location: "Destination",
+  from_car: "Origin CAR",
+  to_car: "Destination CAR",
+  from_municipality: "Origin municipality",
+  to_municipality: "Destination municipality",
+  from_state: "Origin state",
+  to_state: "Destination state",
+  from_coordinates: "Origin coords",
+  to_coordinates: "Destination coords",
+  coordinates: "Coordinates",
+  movement_reason: "Reason",
+  gta_number: "GTA",
+  transport: "Transport",
+  distancia_km: "Distance (km)",
+  transportadora: "Carrier",
+  placa_veiculo: "Plate",
+  property_dfid: "Property",
+  car: "CAR",
+  municipality: "Municipality",
+  state: "State",
+  nota: "Note",
+};
+
+const PAYLOAD_KEY_LABELS_ES: Record<string, string> = {
+  occurred_at: "Fecha",
+  birth_date_precision: "Precisión de la fecha",
+  weight_kg: "Peso (kg)",
+  location: "Lugar",
+  source: "Origen",
+  vaccine: "Vacuna",
+  dose: "Dosis",
+  veterinarian: "Veterinario",
+  lote_vacina: "Lote",
+  treatment: "Tratamiento",
+  dose_ml: "Dosis (ml)",
+  reason: "Motivo",
+  motivo_baixa: "Motivo",
+  reactivation_reason: "Motivo",
+  classification: "Clasificación",
+  category: "Categoría",
+  frame_score: "Frame",
+  musculosidade: "Musculatura",
+  pelagem: "Pelaje",
+  acabamento_gordura: "Terminación",
+  conformacao: "Conformación",
+  escore_corporal: "Condición corporal",
+  aptidao_reprodutiva: "Aptitud reproductiva",
+  peso_estimado_carcaca_kg: "Canal est. (kg)",
+  from_location: "Origen",
+  to_location: "Destino",
+  from_car: "CAR origen",
+  to_car: "CAR destino",
+  from_municipality: "Municipio origen",
+  to_municipality: "Municipio destino",
+  from_state: "Estado origen",
+  to_state: "Estado destino",
+  from_coordinates: "Coord. origen",
+  to_coordinates: "Coord. destino",
+  coordinates: "Coordenadas",
+  movement_reason: "Motivo",
+  gta_number: "GTA",
+  transport: "Transporte",
+  distancia_km: "Distancia (km)",
+  transportadora: "Transportista",
+  placa_veiculo: "Patente",
+  property_dfid: "Establecimiento",
+  car: "CAR",
+  municipality: "Municipio",
+  state: "Estado",
+  nota: "Observación",
+};
+
+function payloadKeyLabel(key: string, locale: MetadataLocale): string {
+  const map = locale === "en" ? PAYLOAD_KEY_LABELS_EN : locale === "es" ? PAYLOAD_KEY_LABELS_ES : PAYLOAD_KEY_LABELS;
+  return map[key] || PAYLOAD_KEY_LABELS[key] || key;
+}
+
 type PartnerSummaryField = {
   key: string;
   value: unknown;
@@ -800,20 +903,20 @@ function formatDeclaredDay(timestamp: string, locale: string): string {
   return date.toLocaleDateString(locale, { day: "2-digit", month: "short", year: "numeric" });
 }
 
-function eventSummary(event: PublicItemEvent): string | null {
+function eventSummary(event: PublicItemEvent, locale: MetadataLocale): string | null {
   const p = event.payload || {};
   if (event.event_type === "item_movement") {
-    const base = typeof p.property_dfid === "string" ? `Propriedade: ${p.property_dfid}` : "Movimentação registrada";
+    const base = typeof p.property_dfid === "string" ? `${localized(locale, "Propriedade", "Property", "Establecimiento")}: ${p.property_dfid}` : localized(locale, "Movimentação registrada", "Movement recorded", "Movimiento registrado");
     return typeof p.gta_number === "string" ? `${base} · GTA ${p.gta_number}` : base;
   }
   if (event.event_type === "item_property_linked" || event.event_type === "item_property_unlinked") {
-    return typeof p.property_dfid === "string" ? `Propriedade: ${p.property_dfid}` : null;
+    return typeof p.property_dfid === "string" ? `${localized(locale, "Propriedade", "Property", "Establecimiento")}: ${p.property_dfid}` : null;
   }
   if (event.event_type === "item_weighed" && typeof p.weight_kg === "number") {
     return `${p.weight_kg} kg${typeof p.occurred_at === "string" ? ` · ${p.occurred_at}` : ""}`;
   }
   if (event.event_type === "item_born" && typeof p.occurred_at === "string") {
-    return `Nascimento em ${monthPrecisionDate(p, "pt-BR")?.text ?? p.occurred_at}`;
+    return `${localized(locale, "Nascimento em", "Born", "Nacimiento:")} ${monthPrecisionDate(p, locale)?.text ?? p.occurred_at}`;
   }
   if (event.event_type === "item_vaccinated" && typeof p.vaccine === "string") {
     return p.vaccine;
@@ -825,10 +928,10 @@ function eventSummary(event: PublicItemEvent): string | null {
     return p.classification;
   }
   if (event.event_type === "item_terminated" && typeof p.motivo_baixa === "string") {
-    return `Motivo: ${humanizeReason(p.motivo_baixa)}`;
+    return `${localized(locale, "Motivo", "Reason", "Motivo")}: ${humanizeReason(p.motivo_baixa)}`;
   }
   if (event.event_type === "item_reactivated" && typeof p.reactivation_reason === "string") {
-    return `Motivo: ${humanizeReason(p.reactivation_reason)}`;
+    return `${localized(locale, "Motivo", "Reason", "Motivo")}: ${humanizeReason(p.reactivation_reason)}`;
   }
   return null;
 }
@@ -1927,7 +2030,7 @@ export default function PublicItem() {
       const finalDate = weightMeta.date || fallbackDate;
       points.push({
         date: finalDate,
-        label: `${weightMeta.date || formatDateShort(fallbackDate)}${weightMeta.inferredDate ? "*" : ""}`,
+        label: `${weightMeta.date || formatDateShort(fallbackDate, metadataLocale)}${weightMeta.inferredDate ? "*" : ""}`,
         weight: weightMeta.weight,
         source: "metadata",
         inferredDate: weightMeta.inferredDate,
@@ -1945,7 +2048,7 @@ export default function PublicItem() {
       const occurredAt = (hasExplicitDate ? occurredAtRaw.trim() : "") || event.created_at;
       points.push({
         date: occurredAt,
-        label: `${formatDateShort(occurredAt)}${hasExplicitDate ? "" : "*"}`,
+        label: `${formatDateShort(occurredAt, metadataLocale)}${hasExplicitDate ? "" : "*"}`,
         weight,
         source: "event",
         inferredDate: !hasExplicitDate,
@@ -1953,7 +2056,8 @@ export default function PublicItem() {
     }
 
     for (const point of cidWeightHistory) {
-      points.push(point);
+      // The CID query caches its labels; re-label so the date follows the page language.
+      points.push({ ...point, label: `${formatDateShort(point.date, metadataLocale)}${point.inferredDate ? "*" : ""}` });
     }
 
     const dedup = new Map<string, WeightPoint>();
@@ -1964,7 +2068,7 @@ export default function PublicItem() {
     return Array.from(dedup.values()).sort(
       (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
     );
-  }, [events, item?.created_at, item?.updated_at, weightMeta, cidWeightHistory]);
+  }, [events, item?.created_at, item?.updated_at, weightMeta, cidWeightHistory, metadataLocale]);
 
   const hasInferredWeightDates = useMemo(
     () => weightHistory.some((point) => point.inferredDate),
@@ -2109,12 +2213,22 @@ export default function PublicItem() {
   }, [events, latestProofOfLife]);
 
   const proofOfLifeStatusLabel = useMemo(() => {
-    if (!latestProofOfLife) return "Unknown";
+    if (!latestProofOfLife) return localized(metadataLocale, "Desconhecido", "Unknown", "Desconocido");
     const isActive = latestProofOfLife.activityStatus?.toLowerCase() === "active";
     const hasLocation = latestProofOfLife.latitude !== null && latestProofOfLife.longitude !== null;
-    if (isActive && hasLocation) return "Active & Located";
+    if (isActive && hasLocation) return localized(metadataLocale, "Ativo e localizado", "Active & Located", "Activo y localizado");
     return toTitle(latestProofOfLife.activityStatus);
-  }, [latestProofOfLife]);
+  }, [latestProofOfLife, metadataLocale]);
+
+  // The tab title follows the page language (index.html ships a Portuguese title).
+  useEffect(() => {
+    if (!item?.dfid) return;
+    const previous = document.title;
+    document.title = `${item.dfid} · ${localized(metadataLocale, "Página pública do animal", "Public animal page", "Página pública del animal")} · DeFarm`;
+    return () => {
+      document.title = previous;
+    };
+  }, [item?.dfid, metadataLocale]);
 
   const journeyPoints = useMemo<JourneyPointDef[]>(() => {
     const points: JourneyPoint[] = [];
@@ -2125,7 +2239,7 @@ export default function PublicItem() {
       const toCoords = p.to_coordinates as { lat?: number; lon?: number } | undefined;
       const occurred = typeof p.occurred_at === "string" ? p.occurred_at : "";
       const etype = e.event_type;
-      const eLabel = eventTypeLabels[etype] || etype;
+      const eLabel = eventTypeLabel(etype, metadataLocale);
 
       if (etype === "item_movement" && fromCoords?.lat && fromCoords?.lon && toCoords?.lat && toCoords?.lon) {
         points.push({
@@ -2170,7 +2284,7 @@ export default function PublicItem() {
       }
     }
     return points.sort((a, b) => a.date.localeCompare(b.date));
-  }, [events]);
+  }, [events, metadataLocale]);
 
   const hasJourneyData = journeyPoints.length > 0;
 
@@ -2188,9 +2302,9 @@ export default function PublicItem() {
   const copyText = async (value: string, label: string) => {
     try {
       await navigator.clipboard.writeText(value);
-      toast({ title: `${label} copiado` });
+      toast({ title: localized(metadataLocale, `${label} copiado`, `${label} copied`, `${label} copiado`) });
     } catch {
-      toast({ title: `Falha ao copiar ${label.toLowerCase()}`, variant: "destructive" });
+      toast({ title: localized(metadataLocale, `Falha ao copiar ${label.toLowerCase()}`, `Failed to copy ${label.toLowerCase()}`, `Fallo al copiar ${label.toLowerCase()}`), variant: "destructive" });
     }
   };
 
@@ -2216,9 +2330,9 @@ export default function PublicItem() {
     }
     const copied = await copyPromise;
     if (copied) {
-      toast({ title: shared ? "Compartilhado · link copiado" : "Link copiado" });
+      toast({ title: shared ? localized(metadataLocale, "Compartilhado · link copiado", "Shared · link copied", "Compartido · enlace copiado") : localized(metadataLocale, "Link copiado", "Link copied", "Enlace copiado") });
     } else if (!shared) {
-      toast({ title: "Falha ao compartilhar", variant: "destructive" });
+      toast({ title: localized(metadataLocale, "Falha ao compartilhar", "Failed to share", "Fallo al compartir"), variant: "destructive" });
     }
   };
 
@@ -2323,10 +2437,13 @@ export default function PublicItem() {
     if (months < 0) { years--; months += 12; }
     if (now.getDate() < birth.getDate()) months--;
     if (months < 0) { years--; months += 12; }
-    if (years > 0 && months > 0) return `${years} ano${years > 1 ? "s" : ""} e ${months} mes${months > 1 ? "es" : ""}`;
-    if (years > 0) return `${years} ano${years > 1 ? "s" : ""}`;
-    return `${months} mes${months > 1 ? "es" : ""}`;
-  }, [item?.metadata]);
+    const y = localized(metadataLocale, years > 1 ? "anos" : "ano", years > 1 ? "years" : "year", years > 1 ? "años" : "año");
+    const mo = localized(metadataLocale, months > 1 ? "meses" : "mês", months > 1 ? "months" : "month", months > 1 ? "meses" : "mes");
+    const and = localized(metadataLocale, "e", "and", "y");
+    if (years > 0 && months > 0) return `${years} ${y} ${and} ${months} ${mo}`;
+    if (years > 0) return `${years} ${y}`;
+    return `${months} ${mo}`;
+  }, [item?.metadata, metadataLocale]);
 
   const sanitySummary = useMemo(() => {
     if (!events.length) return null;
@@ -2382,6 +2499,7 @@ export default function PublicItem() {
   const upcomingEvents = useMemo(() => {
     if (!sanitySummary || !animalAge) return [];
     const upcoming: { label: string; reason: string; urgency: "normal" | "soon" | "overdue" }[] = [];
+    const L = (pt: string, en: string, es: string) => localized(metadataLocale, pt, en, es);
     const m = ((item?.metadata || {}) as Record<string, unknown>);
     const birthStr = typeof m.birth_date === "string" ? m.birth_date : null;
     if (!birthStr) return [];
@@ -2393,31 +2511,31 @@ export default function PublicItem() {
     const lastClostri = sanitySummary.vaccines.filter((v) => v.name.toLowerCase().includes("clostridi")).sort((a, b) => b.date.localeCompare(a.date))[0];
     if (lastClostri) {
       const monthsSince = (now.getTime() - new Date(lastClostri.date).getTime()) / (1000 * 60 * 60 * 24 * 30);
-      if (monthsSince > 12) upcoming.push({ label: "Reforço Clostridiose", reason: `Última dose há ${Math.floor(monthsSince)} meses`, urgency: "overdue" });
-      else if (monthsSince > 10) upcoming.push({ label: "Reforço Clostridiose", reason: `Previsto nos próximos ${Math.ceil(12 - monthsSince)} meses`, urgency: "soon" });
+      if (monthsSince > 12) upcoming.push({ label: L("Reforço Clostridiose", "Clostridial booster", "Refuerzo Clostridiosis"), reason: L(`Última dose há ${Math.floor(monthsSince)} meses`, `Last dose ${Math.floor(monthsSince)} months ago`, `Última dosis hace ${Math.floor(monthsSince)} meses`), urgency: "overdue" });
+      else if (monthsSince > 10) upcoming.push({ label: L("Reforço Clostridiose", "Clostridial booster", "Refuerzo Clostridiosis"), reason: L(`Previsto nos próximos ${Math.ceil(12 - monthsSince)} meses`, `Due within ${Math.ceil(12 - monthsSince)} months`, `Previsto en los próximos ${Math.ceil(12 - monthsSince)} meses`), urgency: "soon" });
     }
 
     // Vermifugação — check last treatment with Ivermectina
     const lastVerm = sanitySummary.treatments.filter((t) => t.name.toLowerCase().includes("ivermect")).sort((a, b) => b.date.localeCompare(a.date))[0];
     if (lastVerm) {
       const monthsSince = (now.getTime() - new Date(lastVerm.date).getTime()) / (1000 * 60 * 60 * 24 * 30);
-      if (monthsSince > 6) upcoming.push({ label: "Vermifugação", reason: `Última há ${Math.floor(monthsSince)} meses`, urgency: monthsSince > 8 ? "overdue" : "soon" });
+      if (monthsSince > 6) upcoming.push({ label: L("Vermifugação", "Deworming", "Desparasitación"), reason: L(`Última há ${Math.floor(monthsSince)} meses`, `Last one ${Math.floor(monthsSince)} months ago`, `Última hace ${Math.floor(monthsSince)} meses`), urgency: monthsSince > 8 ? "overdue" : "soon" });
     }
 
     // Pesagem — if last > 3 months
     if (sanitySummary.lastWeightDate) {
       const monthsSince = (now.getTime() - new Date(sanitySummary.lastWeightDate).getTime()) / (1000 * 60 * 60 * 24 * 30);
-      if (monthsSince > 4) upcoming.push({ label: "Pesagem", reason: `Última há ${Math.floor(monthsSince)} meses`, urgency: monthsSince > 6 ? "overdue" : "soon" });
+      if (monthsSince > 4) upcoming.push({ label: L("Pesagem", "Weighing", "Pesaje"), reason: L(`Última há ${Math.floor(monthsSince)} meses`, `Last one ${Math.floor(monthsSince)} months ago`, `Último hace ${Math.floor(monthsSince)} meses`), urgency: monthsSince > 6 ? "overdue" : "soon" });
     }
 
     // Brucelose — females 3-8 months, dose única
     if (typeof m.sex === "string" && m.sex === "female" && ageMonths >= 3 && ageMonths <= 8) {
       const hasBruce = sanitySummary.vaccines.some((v) => v.name.toLowerCase().includes("brucel"));
-      if (!hasBruce) upcoming.push({ label: "Brucelose (B19)", reason: "Fêmea em idade de vacinação (3-8 meses)", urgency: "soon" });
+      if (!hasBruce) upcoming.push({ label: L("Brucelose (B19)", "Brucellosis (B19)", "Brucelosis (B19)"), reason: L("Fêmea em idade de vacinação (3-8 meses)", "Female at vaccination age (3-8 months)", "Hembra en edad de vacunación (3-8 meses)"), urgency: "soon" });
     }
 
     return upcoming;
-  }, [sanitySummary, animalAge, item?.metadata]);
+  }, [sanitySummary, animalAge, item?.metadata, metadataLocale]);
 
   // === BETA TOUR ===
   const [tourStep, setTourStep] = useState<number | null>(null);
@@ -2552,7 +2670,7 @@ export default function PublicItem() {
           <div className="min-w-0">
             <p className="text-[10px] uppercase tracking-wider text-stone-400 font-medium">
               {metadata.breed ? String(metadata.breed) : item.value_chain}
-              {metadata.sex && ` · ${String(metadata.sex) === "male" ? "Macho" : "Fêmea"}`}
+              {metadata.sex && ` · ${String(metadata.sex) === "male" ? localized(metadataLocale, "Macho", "Male", "Macho") : localized(metadataLocale, "Fêmea", "Female", "Hembra")}`}
               {animalAge && ` · ${animalAge}`}
             </p>
             <p className="text-xs font-bold text-stone-800 font-mono mt-1 break-all">{item.dfid}</p>
@@ -2640,8 +2758,8 @@ export default function PublicItem() {
             {/* Animal identity */}
             <div className="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-widest text-emerald-700/60 font-medium">
               <span>{metadata.breed ? String(metadata.breed) : chainLabel(metadataLocale, item.value_chain)}</span>
-              {metadata.sex && <><span className="text-emerald-300">·</span><span>{String(metadata.sex) === "male" ? "Macho" : String(metadata.sex) === "female" ? "Fêmea" : String(metadata.sex)}</span></>}
-              {metadata.birth_date && <><span className="text-emerald-300">·</span><span>Nasc. {String(metadata.birth_date)}{animalAge ? ` (${animalAge})` : ""}</span></>}
+              {metadata.sex && <><span className="text-emerald-300">·</span><span>{String(metadata.sex) === "male" ? localized(metadataLocale, "Macho", "Male", "Macho") : String(metadata.sex) === "female" ? localized(metadataLocale, "Fêmea", "Female", "Hembra") : String(metadata.sex)}</span></>}
+              {metadata.birth_date && <><span className="text-emerald-300">·</span><span>{localized(metadataLocale, "Nasc.", "Born", "Nac.")} {String(metadata.birth_date)}{animalAge ? ` (${animalAge})` : ""}</span></>}
               <span className="text-emerald-300">·</span><span>{item.country}</span>
             </div>
 
@@ -2986,19 +3104,19 @@ export default function PublicItem() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
               <p className="text-emerald-900">
-                <span className="font-medium">Location:</span>{" "}
+                <span className="font-medium">{localized(metadataLocale, "Local", "Location", "Ubicación")}:</span>{" "}
                 {latestProofOfLife.latitude !== null && latestProofOfLife.longitude !== null
                   ? `${latestProofOfLife.latitude.toFixed(4)}, ${latestProofOfLife.longitude.toFixed(4)}`
-                  : "Unavailable"}
+                  : localized(metadataLocale, "Indisponível", "Unavailable", "No disponible")}
               </p>
               <p className="text-emerald-900">
-                <span className="font-medium">Status:</span> {proofOfLifeStatusLabel}
+                <span className="font-medium">{localized(metadataLocale, "Situação", "Status", "Estado")}:</span> {proofOfLifeStatusLabel}
               </p>
               <p className="text-emerald-900">
-                <span className="font-medium">Signal:</span> {toTitle(latestProofOfLife.signalQuality)}
+                <span className="font-medium">{localized(metadataLocale, "Sinal", "Signal", "Señal")}:</span> {toTitle(latestProofOfLife.signalQuality)}
               </p>
               <p className="text-emerald-900">
-                <span className="font-medium">Device:</span> {latestProofOfLife.deviceId || "Unknown"}
+                <span className="font-medium">{localized(metadataLocale, "Dispositivo", "Device", "Dispositivo")}:</span> {latestProofOfLife.deviceId || localized(metadataLocale, "Desconhecido", "Unknown", "Desconocido")}
               </p>
             </div>
             <div className="mt-3 border-t border-emerald-200/80 pt-3">
@@ -3042,10 +3160,10 @@ export default function PublicItem() {
                   </p>
                   <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-emerald-700">
                     {sanitaryAttestation.issued_at ? (
-                      <span>{localized(metadataLocale, "Emitido em", "Issued on", "Emitido el")} {formatDateShort(sanitaryAttestation.issued_at)}</span>
+                      <span>{localized(metadataLocale, "Emitido em", "Issued on", "Emitido el")} {formatDateShort(sanitaryAttestation.issued_at, metadataLocale)}</span>
                     ) : null}
                     {sanitaryAttestation.valid_until ? (
-                      <span>{localized(metadataLocale, "Válido até", "Valid until", "Válido hasta")} {formatDateShort(sanitaryAttestation.valid_until)}</span>
+                      <span>{localized(metadataLocale, "Válido até", "Valid until", "Válido hasta")} {formatDateShort(sanitaryAttestation.valid_until, metadataLocale)}</span>
                     ) : null}
                     <span className="font-mono">{localized(metadataLocale, "recibo", "receipt", "recibo")} {sanitaryAttestation.receipt_id.slice(0, 8)}...</span>
                   </div>
@@ -3520,7 +3638,7 @@ export default function PublicItem() {
                             size="sm"
                             variant="outline"
                             className="h-7 text-xs"
-                            onClick={() => void copyText(proofs.identity_anchor!.transaction_hash, "Hash de identidade")}
+                            onClick={() => void copyText(proofs.identity_anchor!.transaction_hash, localized(metadataLocale, "Hash de identidade", "Identity hash", "Hash de identidad"))}
                           >
                             <Copy className="h-3 w-3 mr-1" />
                             {localized(metadataLocale, "Copiar hash", "Copy hash", "Copiar hash")}
@@ -3686,7 +3804,7 @@ export default function PublicItem() {
                     <div className="flex items-center gap-3 mb-3">
                       <span className="text-xs font-bold text-foreground bg-stone-100 px-2.5 py-1 rounded-full">{year}</span>
                       <div className="flex-1 h-px bg-stone-200" />
-                      <span className="text-[10px] text-muted-foreground">{yearEvents.length} evento{yearEvents.length !== 1 ? "s" : ""}</span>
+                      <span className="text-[10px] text-muted-foreground">{yearEvents.length} {yearEvents.length !== 1 ? localized(metadataLocale, "eventos", "events", "eventos") : localized(metadataLocale, "evento", "event", "evento")}</span>
                     </div>
                     <div className="relative ml-3">
                       <div className="absolute left-[9px] top-3 bottom-3 w-[1px] bg-stone-150" style={{ backgroundColor: "#e8e5e0" }} />
@@ -3708,11 +3826,11 @@ export default function PublicItem() {
                               const event = group.events[0];
                               const Icon = eventTypeIcons[event.event_type] || Activity;
                               const color = EVENT_ICON_COLORS[event.event_type] || "#8b5cf6";
-                              const label = eventTypeLabels[event.event_type] || event.event_type;
-                              const summary = eventSummary(event);
+                              const label = eventTypeLabel(event.event_type, metadataLocale);
+                              const summary = eventSummary(event, metadataLocale);
                               const p = (event.payload || {}) as Record<string, unknown>;
                               const monthDate = monthPrecisionDate(p, metadataLocale);
-                              const date = monthDate?.text ?? (typeof p.occurred_at === "string" ? p.occurred_at : formatDateShort(event.created_at));
+                              const date = monthDate?.text ?? (typeof p.occurred_at === "string" ? p.occurred_at : formatDateShort(event.created_at, metadataLocale));
                               const isExp = expandedEvents.has(event.id);
                               const hasPayload = event.payload && Object.keys(event.payload).length > 0;
 
@@ -3750,7 +3868,7 @@ export default function PublicItem() {
                                           const isCoordField = k.includes("coordinates") && typeof v === "object" && v !== null && "lat" in (v as Record<string, unknown>) && "lon" in (v as Record<string, unknown>);
                                           return (
                                             <div key={k} className="flex gap-1.5">
-                                              <span className="text-muted-foreground shrink-0">{PAYLOAD_KEY_LABELS[k] || k}:</span>
+                                              <span className="text-muted-foreground shrink-0">{payloadKeyLabel(k, metadataLocale)}:</span>
                                               {isCarField ? (
                                                 <span
                                                   className="text-primary font-mono truncate"
@@ -3777,7 +3895,7 @@ export default function PublicItem() {
                               );
                             } else {
                               // Grouped consecutive same-type events
-                              const label = eventTypeLabels[group.type] || group.type;
+                              const label = eventTypeLabel(group.type, metadataLocale);
                               const Icon = eventTypeIcons[group.type] || Activity;
                               const color = EVENT_ICON_COLORS[group.type] || "#8b5cf6";
                               const groupKey = `group-${gi}-${year}`;
@@ -3819,10 +3937,10 @@ export default function PublicItem() {
                                   {isGroupExp && (
                                     <div className="ml-8 border-l border-stone-200 pl-3 space-y-1 mb-1">
                                       {group.events.map((event) => {
-                                        const evtSummary = eventSummary(event);
+                                        const evtSummary = eventSummary(event, metadataLocale);
                                         const ep = (event.payload || {}) as Record<string, unknown>;
                                         const evtMonthDate = monthPrecisionDate(ep, metadataLocale);
-                                        const evtDate = evtMonthDate?.text ?? (typeof ep.occurred_at === "string" ? ep.occurred_at.slice(0, 10) : formatDateShort(event.created_at));
+                                        const evtDate = evtMonthDate?.text ?? (typeof ep.occurred_at === "string" ? ep.occurred_at.slice(0, 10) : formatDateShort(event.created_at, metadataLocale));
                                         return (
                                           <button
                                             key={event.id}
@@ -3882,7 +4000,7 @@ export default function PublicItem() {
                 {Array.from(
                   operationalEvents.reduce((m, e) => m.set(e.event_type, (m.get(e.event_type) ?? 0) + 1), new Map<string, number>()),
                 )
-                  .map(([type, n]) => `${n} ${eventTypeLabels[type] || type}`)
+                  .map(([type, n]) => `${n} ${eventTypeLabel(type, metadataLocale)}`)
                   .join(" · ")}
               </summary>
               <ul className="mt-2 max-h-64 space-y-1 overflow-y-auto">
@@ -3893,7 +4011,7 @@ export default function PublicItem() {
                   );
                   return (
                     <li key={e.id} className="flex gap-2 text-muted-foreground">
-                      <span className="text-foreground/80">{eventTypeLabels[e.event_type] || e.event_type}</span>
+                      <span className="text-foreground/80">{eventTypeLabel(e.event_type, metadataLocale)}</span>
                       <span className="tabular-nums">{formatDeclaredDay(e.created_at, metadataLocale)}</span>
                       {ref && <span className="truncate font-mono">{ref.slice(0, 12)}…</span>}
                     </li>
@@ -4047,7 +4165,7 @@ export default function PublicItem() {
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Widget Embed</DialogTitle>
-            <DialogDescription>Cole este código no seu site para exibir a rastreabilidade deste animal.</DialogDescription>
+            <DialogDescription>{localized(metadataLocale, "Cole este código no seu site para exibir a rastreabilidade deste animal.", "Paste this code on your website to show this animal's traceability.", "Pega este código en tu sitio para mostrar la trazabilidad de este animal.")}</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="rounded-lg border border-stone-200 overflow-hidden">
@@ -4055,11 +4173,11 @@ export default function PublicItem() {
                 src={`/embed/item/${item?.dfid || ""}`}
                 className="w-full border-0"
                 style={{ height: "160px" }}
-                title="Embed preview"
+                title={localized(metadataLocale, "Prévia do embed", "Embed preview", "Vista previa del embed")}
               />
             </div>
             <div className="rounded-lg bg-stone-50 p-3">
-              <p className="text-xs uppercase tracking-wide text-stone-500 font-semibold mb-2">Código HTML</p>
+              <p className="text-xs uppercase tracking-wide text-stone-500 font-semibold mb-2">{localized(metadataLocale, "Código HTML", "HTML code", "Código HTML")}</p>
               <pre className="text-xs font-mono text-foreground break-all whitespace-pre-wrap select-all">{`<iframe src="https://defarm.net/embed/item/${item?.dfid || ""}" width="100%" height="160" frameborder="0" style="border-radius:12px;border:1px solid #e5e5e5;"></iframe>`}</pre>
             </div>
             <Button
@@ -4068,11 +4186,11 @@ export default function PublicItem() {
               className="w-full"
               onClick={() => {
                 navigator.clipboard.writeText(`<iframe src="https://defarm.net/embed/item/${item?.dfid || ""}" width="100%" height="160" frameborder="0" style="border-radius:12px;border:1px solid #e5e5e5;"></iframe>`);
-                toast({ title: "Código copiado" });
+                toast({ title: localized(metadataLocale, "Código copiado", "Code copied", "Código copiado") });
               }}
             >
               <Copy className="h-3.5 w-3.5 mr-1.5" />
-              Copiar código
+              {localized(metadataLocale, "Copiar código", "Copy code", "Copiar código")}
             </Button>
           </div>
         </DialogContent>
@@ -4096,30 +4214,30 @@ export default function PublicItem() {
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Proof of Life · CowPro</DialogTitle>
-            <DialogDescription>Últimos check-ins públicos (mais recente primeiro).</DialogDescription>
+            <DialogDescription>{localized(metadataLocale, "Últimos check-ins públicos (mais recente primeiro).", "Latest public check-ins (most recent first).", "Últimos check-ins públicos (más reciente primero).")}</DialogDescription>
           </DialogHeader>
 
           {proofOfLifeEvents.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhum check-in encontrado para este item.</p>
+            <p className="text-sm text-muted-foreground">{localized(metadataLocale, "Nenhum check-in encontrado para este item.", "No check-ins found for this item.", "No se encontraron check-ins para este animal.")}</p>
           ) : (
             <div className="space-y-2 max-h-[60vh] overflow-y-auto pr-1">
               {proofOfLifeEvents.map((checkin, index) => (
                 <div key={`${checkin.eventId}-${index}`} className="rounded-lg border border-border p-3 space-y-1">
                   <p className="text-xs text-muted-foreground">{formatUtcDateTime(checkin.occurredAt)}</p>
                   <p className="text-sm text-foreground">
-                    <span className="font-medium">Location:</span>{" "}
+                    <span className="font-medium">{localized(metadataLocale, "Local", "Location", "Ubicación")}:</span>{" "}
                     {checkin.latitude !== null && checkin.longitude !== null
                       ? `${checkin.latitude.toFixed(4)}, ${checkin.longitude.toFixed(4)}`
-                      : "Unavailable"}
+                      : localized(metadataLocale, "Indisponível", "Unavailable", "No disponible")}
                   </p>
                   <p className="text-sm text-foreground">
-                    <span className="font-medium">Status:</span> {toTitle(checkin.activityStatus)}
+                    <span className="font-medium">{localized(metadataLocale, "Situação", "Status", "Estado")}:</span> {toTitle(checkin.activityStatus)}
                   </p>
                   <p className="text-sm text-foreground">
-                    <span className="font-medium">Signal:</span> {toTitle(checkin.signalQuality)}
+                    <span className="font-medium">{localized(metadataLocale, "Sinal", "Signal", "Señal")}:</span> {toTitle(checkin.signalQuality)}
                   </p>
                   <p className="text-sm text-foreground">
-                    <span className="font-medium">Device:</span> {checkin.deviceId || "Unknown"}
+                    <span className="font-medium">{localized(metadataLocale, "Dispositivo", "Device", "Dispositivo")}:</span> {checkin.deviceId || localized(metadataLocale, "Desconhecido", "Unknown", "Desconocido")}
                   </p>
                 </div>
               ))}
@@ -4136,7 +4254,7 @@ export default function PublicItem() {
           </DialogHeader>
 
           {weightHistory.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhuma pesagem pública disponível.</p>
+            <p className="text-sm text-muted-foreground">{localized(metadataLocale, "Nenhuma pesagem pública disponível.", "No public weighings available.", "No hay pesajes públicos disponibles.")}</p>
           ) : (
             <div className="space-y-4">
               <div className="h-52 w-full">
@@ -4388,7 +4506,7 @@ export default function PublicItem() {
                     <p className="text-xs font-medium text-foreground">{localized(metadataLocale, "Identidade", "Identity", "Identidad")}</p>
                     <div className="grid grid-cols-2 gap-1 text-xs">
                       {Object.entries(cidViewContent.data.identity as Record<string, unknown>).filter(([, v]) => v != null && !Array.isArray(v)).map(([k, v]) => (
-                        <div key={k} className="flex gap-1.5"><span className="text-muted-foreground">{PAYLOAD_KEY_LABELS[k] || k}:</span><span className="font-mono">{String(v)}</span></div>
+                        <div key={k} className="flex gap-1.5"><span className="text-muted-foreground">{payloadKeyLabel(k, metadataLocale)}:</span><span className="font-mono">{String(v)}</span></div>
                       ))}
                     </div>
                   </div>
@@ -4426,7 +4544,7 @@ export default function PublicItem() {
                     <p className="text-xs font-medium text-foreground">Dados do animal</p>
                     <div className="grid grid-cols-2 gap-1 text-xs">
                       {Object.entries((cidViewContent.data.business as Record<string, unknown>)).filter(([k, v]) => v != null && k !== "metadata" && typeof v !== "object").map(([k, v]) => (
-                        <div key={k} className="flex gap-1.5"><span className="text-muted-foreground">{PAYLOAD_KEY_LABELS[k] || k}:</span><span className="font-mono">{String(v)}</span></div>
+                        <div key={k} className="flex gap-1.5"><span className="text-muted-foreground">{payloadKeyLabel(k, metadataLocale)}:</span><span className="font-mono">{String(v)}</span></div>
                       ))}
                     </div>
                   </div>
