@@ -68,9 +68,12 @@ function VerdictBanner({
           </div>
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-sm font-semibold" style={{ color: v.color }}>
-            score {Math.round(data.score)}/100
-          </span>
+          {/* Incompleto: a nota só contaria as fontes que responderam e pareceria aprovação. */}
+          {data.verdict !== "INCOMPLETE" && (
+            <span className="text-sm font-semibold" style={{ color: v.color }}>
+              score {Math.round(data.score)}/100
+            </span>
+          )}
           {onDownloadPdf && (
             <Button size="sm" variant="outline" onClick={onDownloadPdf}>
               <Download className="h-4 w-4 mr-1" /> {locale === "en" ? "Download PDF" : "Baixar PDF"}
