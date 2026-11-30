@@ -2673,7 +2673,8 @@ components:
             when there are none. `source_circuit_not_allowed`: API-key ingestion with a
             `source_circuit_id` the key cannot use, while the strict mode is off (the data went
             to the key's own circuit, named in `used_circuit_id`). After them, the row warnings
-            (e.g. `history_value_superseded`, with `row_index` and `reason: superseded`; the same
+            (e.g. `history_value_superseded`, with `row_index` and `reason: superseded`, or
+            `tag_closed_by_baixa`, with `reason: tag_closed_by_baixa`; the same
             ones `summary.warnings` has as text, one line per row). Rows with the very same
             warning (same code and message) are one object: `row_index` is the first row, and
             `row_indexes` and `row_count` list and count them all.
@@ -2693,11 +2694,11 @@ components:
           type: string
         reason:
           type: string
-          description: 'For `source_circuit_not_allowed`: `not_staging` (a circuit of your workspace that is not a staging circuit), `circuit_key` (a circuit-scoped key asked for another circuit) or `not_allowed`. For the row warning `history_value_superseded`: `superseded`. Another row warning has its own code here.'
+          description: 'For `source_circuit_not_allowed`: `not_staging` (a circuit of your workspace that is not a staging circuit), `circuit_key` (a circuit-scoped key asked for another circuit) or `not_allowed`. For the row warning `history_value_superseded`: `superseded`. Another row warning (e.g. `tag_closed_by_baixa`) has its own code here.'
         row_index:
           type: integer
           minimum: 0
-          description: 0-based row of the payload, for a row warning (`history_value_superseded`). When several rows got the very same warning, the first of them. Absent for request-level warnings.
+          description: 0-based row of the payload, for a row warning (e.g. `history_value_superseded`, `tag_closed_by_baixa`). When several rows got the very same warning, the first of them. Absent for request-level warnings.
         row_indexes:
           type: array
           items:
@@ -2802,7 +2803,11 @@ components:
             that an earlier request already replaced at that same `dataHistorico`, so it was
             not applied; to correct the data, send it with a newer `dataHistorico`. Within one
             request, for each animal, `dataHistorico` and field, only the last row counts, so
-            resending the same file never raises it. The dry run does not predict it.
+            resending the same file never raises it. `tag_closed_by_baixa: row 0: ...`: a chip
+            (reusable tag) the animal's baixa ended is still closed at the end of the request,
+            because no row has a dated act of life after that baixa; after a sale, send the
+            SISBOV with the chip and a dated act (weighing, vaccination, movement) to reopen it.
+            The dry run predicts no row warning.
           items:
             type: string
     IngestionStatusResponse:
