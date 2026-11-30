@@ -68,6 +68,92 @@ export const eventTypeLabels: Record<string, string> = {
   ipfs_upload: "Upload IPFS",
 };
 
+const eventTypeLabelsEn: Record<string, string> = {
+  ItemCreated: "Item Created",
+  item_created: "Item Created",
+  ItemEnriched: "Item Enriched",
+  item_enriched: "Item Enriched",
+  CircuitPush: "Circuit Push",
+  circuit_push: "Circuit Push",
+  CircuitPull: "Circuit Pull",
+  circuit_pull: "Circuit Pull",
+  ItemMerged: "Items Merged",
+  item_merged: "Items Merged",
+  ItemSplit: "Item Split",
+  item_split: "Item Split",
+  item_updated: "Item Updated",
+  item_archived: "Item Archived",
+  item_status_changed: "Status Changed",
+  item_born: "Birth",
+  item_weighed: "Weighing",
+  item_vaccinated: "Vaccination",
+  item_treated: "Treatment",
+  item_classified: "Classification",
+  item_slaughtered: "Slaughter",
+  item_movement: "Movement",
+  item_terminated: "Removal",
+  item_reactivated: "Reactivation",
+  item_transferred: "Transfer",
+  attestation_issued: "Attestation",
+  seal_granted: "Seal Granted",
+  item_property_linked: "Linked to Property",
+  item_property_unlinked: "Unlinked from Property",
+  property_registered: "Property Registered",
+  property_audited: "Property Audited",
+  property_area_updated: "Property Area Updated",
+  blockchain_anchor_created: "Blockchain Anchor Created",
+  blockchain_anchor_confirmed: "Blockchain Anchor Confirmed",
+  blockchain_anchor: "Blockchain Anchor",
+  ipfs_upload_completed: "IPFS Upload Completed",
+  ipfs_upload: "IPFS Upload",
+};
+
+const eventTypeLabelsEs: Record<string, string> = {
+  ItemCreated: "Ítem Creado",
+  item_created: "Ítem Creado",
+  ItemEnriched: "Ítem Enriquecido",
+  item_enriched: "Ítem Enriquecido",
+  CircuitPush: "Envío al Circuito",
+  circuit_push: "Envío al Circuito",
+  CircuitPull: "Recepción del Circuito",
+  circuit_pull: "Recepción del Circuito",
+  ItemMerged: "Ítems Fusionados",
+  item_merged: "Ítems Fusionados",
+  ItemSplit: "Ítem Dividido",
+  item_split: "Ítem Dividido",
+  item_updated: "Ítem Actualizado",
+  item_archived: "Ítem Archivado",
+  item_status_changed: "Estado Modificado",
+  item_born: "Nacimiento",
+  item_weighed: "Pesaje",
+  item_vaccinated: "Vacunación",
+  item_treated: "Tratamiento",
+  item_classified: "Clasificación",
+  item_slaughtered: "Faena",
+  item_movement: "Movimiento",
+  item_terminated: "Baja",
+  item_reactivated: "Reactivación",
+  item_transferred: "Transferencia",
+  attestation_issued: "Atestación",
+  seal_granted: "Sello Otorgado",
+  item_property_linked: "Vinculado al Establecimiento",
+  item_property_unlinked: "Desvinculado del Establecimiento",
+  property_registered: "Establecimiento Registrado",
+  property_audited: "Establecimiento Auditado",
+  property_area_updated: "Área del Establecimiento Actualizada",
+  blockchain_anchor_created: "Ancla Blockchain Creada",
+  blockchain_anchor_confirmed: "Ancla Blockchain Confirmada",
+  blockchain_anchor: "Ancla Blockchain",
+  ipfs_upload_completed: "Carga IPFS Completada",
+  ipfs_upload: "Carga IPFS",
+};
+
+/** Event type label in the page's language (public pages). Falls back to PT, then the raw type. */
+export function eventTypeLabel(type: string, locale?: string): string {
+  const map = locale?.startsWith("en") ? eventTypeLabelsEn : locale?.startsWith("es") ? eventTypeLabelsEs : eventTypeLabels;
+  return map[type] || eventTypeLabels[type] || type;
+}
+
 export const eventTypeColors: Record<string, string> = {
   ItemCreated: "bg-blue-500/10 text-blue-600",
   item_created: "bg-blue-500/10 text-blue-600",
@@ -194,11 +280,11 @@ export const formatTime = (timestamp?: string | null): string => {
   });
 };
 
-export const formatDateShort = (timestamp?: string | null): string => {
+export const formatDateShort = (timestamp?: string | null, locale: string = "pt-BR"): string => {
   if (!timestamp) return "-";
   const date = new Date(timestamp);
   if (isNaN(date.getTime())) return "-";
-  return date.toLocaleDateString("pt-BR", {
+  return date.toLocaleDateString(locale, {
     day: "2-digit",
     month: "short",
     year: "numeric",

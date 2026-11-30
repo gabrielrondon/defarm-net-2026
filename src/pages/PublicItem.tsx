@@ -55,7 +55,7 @@ import {
 } from "@/lib/defarm-api";
 import {
   eventTypeColors,
-  eventTypeLabels,
+  eventTypeLabel,
   eventTypeIcons,
   formatDateShort,
   REAL_LIFE_EVENT_TYPES,
@@ -800,20 +800,20 @@ function formatDeclaredDay(timestamp: string, locale: string): string {
   return date.toLocaleDateString(locale, { day: "2-digit", month: "short", year: "numeric" });
 }
 
-function eventSummary(event: PublicItemEvent): string | null {
+function eventSummary(event: PublicItemEvent, locale: MetadataLocale): string | null {
   const p = event.payload || {};
   if (event.event_type === "item_movement") {
-    const base = typeof p.property_dfid === "string" ? `Propriedade: ${p.property_dfid}` : "Movimentação registrada";
+    const base = typeof p.property_dfid === "string" ? `${localized(locale, "Propriedade", "Property", "Establecimiento")}: ${p.property_dfid}` : localized(locale, "Movimentação registrada", "Movement recorded", "Movimiento registrado");
     return typeof p.gta_number === "string" ? `${base} · GTA ${p.gta_number}` : base;
   }
   if (event.event_type === "item_property_linked" || event.event_type === "item_property_unlinked") {
-    return typeof p.property_dfid === "string" ? `Propriedade: ${p.property_dfid}` : null;
+    return typeof p.property_dfid === "string" ? `${localized(locale, "Propriedade", "Property", "Establecimiento")}: ${p.property_dfid}` : null;
   }
   if (event.event_type === "item_weighed" && typeof p.weight_kg === "number") {
     return `${p.weight_kg} kg${typeof p.occurred_at === "string" ? ` · ${p.occurred_at}` : ""}`;
   }
   if (event.event_type === "item_born" && typeof p.occurred_at === "string") {
-    return `Nascimento em ${monthPrecisionDate(p, "pt-BR")?.text ?? p.occurred_at}`;
+    return `${localized(locale, "Nascimento em", "Born", "Nacimiento:")} ${monthPrecisionDate(p, locale)?.text ?? p.occurred_at}`;
   }
   if (event.event_type === "item_vaccinated" && typeof p.vaccine === "string") {
     return p.vaccine;
@@ -825,10 +825,10 @@ function eventSummary(event: PublicItemEvent): string | null {
     return p.classification;
   }
   if (event.event_type === "item_terminated" && typeof p.motivo_baixa === "string") {
-    return `Motivo: ${humanizeReason(p.motivo_baixa)}`;
+    return `${localized(locale, "Motivo", "Reason", "Motivo")}: ${humanizeReason(p.motivo_baixa)}`;
   }
   if (event.event_type === "item_reactivated" && typeof p.reactivation_reason === "string") {
-    return `Motivo: ${humanizeReason(p.reactivation_reason)}`;
+    return `${localized(locale, "Motivo", "Reason", "Motivo")}: ${humanizeReason(p.reactivation_reason)}`;
   }
   return null;
 }
@@ -1927,7 +1927,7 @@ export default function PublicItem() {
       const finalDate = weightMeta.date || fallbackDate;
       points.push({
         date: finalDate,
-        label: `${weightMeta.date || formatDateShort(fallbackDate)}${weightMeta.inferredDate ? "*" : ""}`,
+        label: `${weightMeta.date || formatDateShort(fallbackDate, metadataLocale)}${weightMeta.inferredDate ? "*" : ""}`,
         weight: weightMeta.weight,
         source: "metadata",
         inferredDate: weightMeta.inferredDate,
@@ -1945,7 +1945,7 @@ export default function PublicItem() {
       const occurredAt = (hasExplicitDate ? occurredAtRaw.trim() : "") || event.created_at;
       points.push({
         date: occurredAt,
-        label: `${formatDateShort(occurredAt)}${hasExplicitDate ? "" : "*"}`,
+        label: `${formatDateShort(occurredAt, metadataLocale)}${hasExplicitDate ? "" : "*"}`,
         weight,
         source: "event",
         inferredDate: !hasExplicitDate,
@@ -1953,7 +1953,8 @@ export default function PublicItem() {
     }
 
     for (const point of cidWeightHistory) {
-      points.push(point);
+      // The CID query caches its labels; re-label so the date follows the page language.
+      points.push({ ...point, label: `${formatDateShort(point.date, metadataLocale)}${point.inferredDate ? "*" : ""}` });
     }
 
     const dedup = new Map<string, WeightPoint>();
@@ -1964,7 +1965,7 @@ export default function PublicItem() {
     return Array.from(dedup.values()).sort(
       (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
     );
-  }, [events, item?.created_at, item?.updated_at, weightMeta, cidWeightHistory]);
+  }, [events, item?.created_at, item?.updated_at, weightMeta, cidWeightHistory, metadataLocale]);
 
   const hasInferredWeightDates = useMemo(
     () => weightHistory.some((point) => point.inferredDate),
@@ -2125,7 +2126,7 @@ export default function PublicItem() {
       const toCoords = p.to_coordinates as { lat?: number; lon?: number } | undefined;
       const occurred = typeof p.occurred_at === "string" ? p.occurred_at : "";
       const etype = e.event_type;
-      const eLabel = eventTypeLabels[etype] || etype;
+      const eLabel = eventTypeLabel(etype, metadataLocale);
 
       if (etype === "item_movement" && fromCoords?.lat && fromCoords?.lon && toCoords?.lat && toCoords?.lon) {
         points.push({
@@ -2170,7 +2171,7 @@ export default function PublicItem() {
       }
     }
     return points.sort((a, b) => a.date.localeCompare(b.date));
-  }, [events]);
+  }, [events, metadataLocale]);
 
   const hasJourneyData = journeyPoints.length > 0;
 
@@ -2323,10 +2324,13 @@ export default function PublicItem() {
     if (months < 0) { years--; months += 12; }
     if (now.getDate() < birth.getDate()) months--;
     if (months < 0) { years--; months += 12; }
-    if (years > 0 && months > 0) return `${years} ano${years > 1 ? "s" : ""} e ${months} mes${months > 1 ? "es" : ""}`;
-    if (years > 0) return `${years} ano${years > 1 ? "s" : ""}`;
-    return `${months} mes${months > 1 ? "es" : ""}`;
-  }, [item?.metadata]);
+    const y = localized(metadataLocale, years > 1 ? "anos" : "ano", years > 1 ? "years" : "year", years > 1 ? "años" : "año");
+    const mo = localized(metadataLocale, months > 1 ? "meses" : "mês", months > 1 ? "months" : "month", months > 1 ? "meses" : "mes");
+    const and = localized(metadataLocale, "e", "and", "y");
+    if (years > 0 && months > 0) return `${years} ${y} ${and} ${months} ${mo}`;
+    if (years > 0) return `${years} ${y}`;
+    return `${months} ${mo}`;
+  }, [item?.metadata, metadataLocale]);
 
   const sanitySummary = useMemo(() => {
     if (!events.length) return null;
@@ -2382,6 +2386,7 @@ export default function PublicItem() {
   const upcomingEvents = useMemo(() => {
     if (!sanitySummary || !animalAge) return [];
     const upcoming: { label: string; reason: string; urgency: "normal" | "soon" | "overdue" }[] = [];
+    const L = (pt: string, en: string, es: string) => localized(metadataLocale, pt, en, es);
     const m = ((item?.metadata || {}) as Record<string, unknown>);
     const birthStr = typeof m.birth_date === "string" ? m.birth_date : null;
     if (!birthStr) return [];
@@ -2393,31 +2398,31 @@ export default function PublicItem() {
     const lastClostri = sanitySummary.vaccines.filter((v) => v.name.toLowerCase().includes("clostridi")).sort((a, b) => b.date.localeCompare(a.date))[0];
     if (lastClostri) {
       const monthsSince = (now.getTime() - new Date(lastClostri.date).getTime()) / (1000 * 60 * 60 * 24 * 30);
-      if (monthsSince > 12) upcoming.push({ label: "Reforço Clostridiose", reason: `Última dose há ${Math.floor(monthsSince)} meses`, urgency: "overdue" });
-      else if (monthsSince > 10) upcoming.push({ label: "Reforço Clostridiose", reason: `Previsto nos próximos ${Math.ceil(12 - monthsSince)} meses`, urgency: "soon" });
+      if (monthsSince > 12) upcoming.push({ label: L("Reforço Clostridiose", "Clostridial booster", "Refuerzo Clostridiosis"), reason: L(`Última dose há ${Math.floor(monthsSince)} meses`, `Last dose ${Math.floor(monthsSince)} months ago`, `Última dosis hace ${Math.floor(monthsSince)} meses`), urgency: "overdue" });
+      else if (monthsSince > 10) upcoming.push({ label: L("Reforço Clostridiose", "Clostridial booster", "Refuerzo Clostridiosis"), reason: L(`Previsto nos próximos ${Math.ceil(12 - monthsSince)} meses`, `Due within ${Math.ceil(12 - monthsSince)} months`, `Previsto en los próximos ${Math.ceil(12 - monthsSince)} meses`), urgency: "soon" });
     }
 
     // Vermifugação — check last treatment with Ivermectina
     const lastVerm = sanitySummary.treatments.filter((t) => t.name.toLowerCase().includes("ivermect")).sort((a, b) => b.date.localeCompare(a.date))[0];
     if (lastVerm) {
       const monthsSince = (now.getTime() - new Date(lastVerm.date).getTime()) / (1000 * 60 * 60 * 24 * 30);
-      if (monthsSince > 6) upcoming.push({ label: "Vermifugação", reason: `Última há ${Math.floor(monthsSince)} meses`, urgency: monthsSince > 8 ? "overdue" : "soon" });
+      if (monthsSince > 6) upcoming.push({ label: L("Vermifugação", "Deworming", "Desparasitación"), reason: L(`Última há ${Math.floor(monthsSince)} meses`, `Last one ${Math.floor(monthsSince)} months ago`, `Última hace ${Math.floor(monthsSince)} meses`), urgency: monthsSince > 8 ? "overdue" : "soon" });
     }
 
     // Pesagem — if last > 3 months
     if (sanitySummary.lastWeightDate) {
       const monthsSince = (now.getTime() - new Date(sanitySummary.lastWeightDate).getTime()) / (1000 * 60 * 60 * 24 * 30);
-      if (monthsSince > 4) upcoming.push({ label: "Pesagem", reason: `Última há ${Math.floor(monthsSince)} meses`, urgency: monthsSince > 6 ? "overdue" : "soon" });
+      if (monthsSince > 4) upcoming.push({ label: L("Pesagem", "Weighing", "Pesaje"), reason: L(`Última há ${Math.floor(monthsSince)} meses`, `Last one ${Math.floor(monthsSince)} months ago`, `Último hace ${Math.floor(monthsSince)} meses`), urgency: monthsSince > 6 ? "overdue" : "soon" });
     }
 
     // Brucelose — females 3-8 months, dose única
     if (typeof m.sex === "string" && m.sex === "female" && ageMonths >= 3 && ageMonths <= 8) {
       const hasBruce = sanitySummary.vaccines.some((v) => v.name.toLowerCase().includes("brucel"));
-      if (!hasBruce) upcoming.push({ label: "Brucelose (B19)", reason: "Fêmea em idade de vacinação (3-8 meses)", urgency: "soon" });
+      if (!hasBruce) upcoming.push({ label: L("Brucelose (B19)", "Brucellosis (B19)", "Brucelosis (B19)"), reason: L("Fêmea em idade de vacinação (3-8 meses)", "Female at vaccination age (3-8 months)", "Hembra en edad de vacunación (3-8 meses)"), urgency: "soon" });
     }
 
     return upcoming;
-  }, [sanitySummary, animalAge, item?.metadata]);
+  }, [sanitySummary, animalAge, item?.metadata, metadataLocale]);
 
   // === BETA TOUR ===
   const [tourStep, setTourStep] = useState<number | null>(null);
@@ -2552,7 +2557,7 @@ export default function PublicItem() {
           <div className="min-w-0">
             <p className="text-[10px] uppercase tracking-wider text-stone-400 font-medium">
               {metadata.breed ? String(metadata.breed) : item.value_chain}
-              {metadata.sex && ` · ${String(metadata.sex) === "male" ? "Macho" : "Fêmea"}`}
+              {metadata.sex && ` · ${String(metadata.sex) === "male" ? localized(metadataLocale, "Macho", "Male", "Macho") : localized(metadataLocale, "Fêmea", "Female", "Hembra")}`}
               {animalAge && ` · ${animalAge}`}
             </p>
             <p className="text-xs font-bold text-stone-800 font-mono mt-1 break-all">{item.dfid}</p>
@@ -2640,8 +2645,8 @@ export default function PublicItem() {
             {/* Animal identity */}
             <div className="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-widest text-emerald-700/60 font-medium">
               <span>{metadata.breed ? String(metadata.breed) : chainLabel(metadataLocale, item.value_chain)}</span>
-              {metadata.sex && <><span className="text-emerald-300">·</span><span>{String(metadata.sex) === "male" ? "Macho" : String(metadata.sex) === "female" ? "Fêmea" : String(metadata.sex)}</span></>}
-              {metadata.birth_date && <><span className="text-emerald-300">·</span><span>Nasc. {String(metadata.birth_date)}{animalAge ? ` (${animalAge})` : ""}</span></>}
+              {metadata.sex && <><span className="text-emerald-300">·</span><span>{String(metadata.sex) === "male" ? localized(metadataLocale, "Macho", "Male", "Macho") : String(metadata.sex) === "female" ? localized(metadataLocale, "Fêmea", "Female", "Hembra") : String(metadata.sex)}</span></>}
+              {metadata.birth_date && <><span className="text-emerald-300">·</span><span>{localized(metadataLocale, "Nasc.", "Born", "Nac.")} {String(metadata.birth_date)}{animalAge ? ` (${animalAge})` : ""}</span></>}
               <span className="text-emerald-300">·</span><span>{item.country}</span>
             </div>
 
@@ -3042,10 +3047,10 @@ export default function PublicItem() {
                   </p>
                   <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-emerald-700">
                     {sanitaryAttestation.issued_at ? (
-                      <span>{localized(metadataLocale, "Emitido em", "Issued on", "Emitido el")} {formatDateShort(sanitaryAttestation.issued_at)}</span>
+                      <span>{localized(metadataLocale, "Emitido em", "Issued on", "Emitido el")} {formatDateShort(sanitaryAttestation.issued_at, metadataLocale)}</span>
                     ) : null}
                     {sanitaryAttestation.valid_until ? (
-                      <span>{localized(metadataLocale, "Válido até", "Valid until", "Válido hasta")} {formatDateShort(sanitaryAttestation.valid_until)}</span>
+                      <span>{localized(metadataLocale, "Válido até", "Valid until", "Válido hasta")} {formatDateShort(sanitaryAttestation.valid_until, metadataLocale)}</span>
                     ) : null}
                     <span className="font-mono">{localized(metadataLocale, "recibo", "receipt", "recibo")} {sanitaryAttestation.receipt_id.slice(0, 8)}...</span>
                   </div>
@@ -3708,11 +3713,11 @@ export default function PublicItem() {
                               const event = group.events[0];
                               const Icon = eventTypeIcons[event.event_type] || Activity;
                               const color = EVENT_ICON_COLORS[event.event_type] || "#8b5cf6";
-                              const label = eventTypeLabels[event.event_type] || event.event_type;
-                              const summary = eventSummary(event);
+                              const label = eventTypeLabel(event.event_type, metadataLocale);
+                              const summary = eventSummary(event, metadataLocale);
                               const p = (event.payload || {}) as Record<string, unknown>;
                               const monthDate = monthPrecisionDate(p, metadataLocale);
-                              const date = monthDate?.text ?? (typeof p.occurred_at === "string" ? p.occurred_at : formatDateShort(event.created_at));
+                              const date = monthDate?.text ?? (typeof p.occurred_at === "string" ? p.occurred_at : formatDateShort(event.created_at, metadataLocale));
                               const isExp = expandedEvents.has(event.id);
                               const hasPayload = event.payload && Object.keys(event.payload).length > 0;
 
@@ -3777,7 +3782,7 @@ export default function PublicItem() {
                               );
                             } else {
                               // Grouped consecutive same-type events
-                              const label = eventTypeLabels[group.type] || group.type;
+                              const label = eventTypeLabel(group.type, metadataLocale);
                               const Icon = eventTypeIcons[group.type] || Activity;
                               const color = EVENT_ICON_COLORS[group.type] || "#8b5cf6";
                               const groupKey = `group-${gi}-${year}`;
@@ -3819,10 +3824,10 @@ export default function PublicItem() {
                                   {isGroupExp && (
                                     <div className="ml-8 border-l border-stone-200 pl-3 space-y-1 mb-1">
                                       {group.events.map((event) => {
-                                        const evtSummary = eventSummary(event);
+                                        const evtSummary = eventSummary(event, metadataLocale);
                                         const ep = (event.payload || {}) as Record<string, unknown>;
                                         const evtMonthDate = monthPrecisionDate(ep, metadataLocale);
-                                        const evtDate = evtMonthDate?.text ?? (typeof ep.occurred_at === "string" ? ep.occurred_at.slice(0, 10) : formatDateShort(event.created_at));
+                                        const evtDate = evtMonthDate?.text ?? (typeof ep.occurred_at === "string" ? ep.occurred_at.slice(0, 10) : formatDateShort(event.created_at, metadataLocale));
                                         return (
                                           <button
                                             key={event.id}
@@ -3882,7 +3887,7 @@ export default function PublicItem() {
                 {Array.from(
                   operationalEvents.reduce((m, e) => m.set(e.event_type, (m.get(e.event_type) ?? 0) + 1), new Map<string, number>()),
                 )
-                  .map(([type, n]) => `${n} ${eventTypeLabels[type] || type}`)
+                  .map(([type, n]) => `${n} ${eventTypeLabel(type, metadataLocale)}`)
                   .join(" · ")}
               </summary>
               <ul className="mt-2 max-h-64 space-y-1 overflow-y-auto">
@@ -3893,7 +3898,7 @@ export default function PublicItem() {
                   );
                   return (
                     <li key={e.id} className="flex gap-2 text-muted-foreground">
-                      <span className="text-foreground/80">{eventTypeLabels[e.event_type] || e.event_type}</span>
+                      <span className="text-foreground/80">{eventTypeLabel(e.event_type, metadataLocale)}</span>
                       <span className="tabular-nums">{formatDeclaredDay(e.created_at, metadataLocale)}</span>
                       {ref && <span className="truncate font-mono">{ref.slice(0, 12)}…</span>}
                     </li>
