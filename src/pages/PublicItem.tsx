@@ -512,6 +512,109 @@ const PAYLOAD_KEY_LABELS: Record<string, string> = {
   nota: "Observação",
 };
 
+const PAYLOAD_KEY_LABELS_EN: Record<string, string> = {
+  occurred_at: "Date",
+  birth_date_precision: "Date precision",
+  weight_kg: "Weight (kg)",
+  location: "Location",
+  source: "Source",
+  vaccine: "Vaccine",
+  dose: "Dose",
+  veterinarian: "Veterinarian",
+  lote_vacina: "Batch",
+  treatment: "Treatment",
+  dose_ml: "Dose (ml)",
+  reason: "Reason",
+  motivo_baixa: "Reason",
+  reactivation_reason: "Reason",
+  classification: "Classification",
+  category: "Category",
+  frame_score: "Frame",
+  musculosidade: "Muscling",
+  pelagem: "Coat",
+  acabamento_gordura: "Fat finish",
+  conformacao: "Conformation",
+  escore_corporal: "Body condition score",
+  aptidao_reprodutiva: "Reproductive fitness",
+  peso_estimado_carcaca_kg: "Est. carcass (kg)",
+  from_location: "Origin",
+  to_location: "Destination",
+  from_car: "Origin CAR",
+  to_car: "Destination CAR",
+  from_municipality: "Origin municipality",
+  to_municipality: "Destination municipality",
+  from_state: "Origin state",
+  to_state: "Destination state",
+  from_coordinates: "Origin coords",
+  to_coordinates: "Destination coords",
+  coordinates: "Coordinates",
+  movement_reason: "Reason",
+  gta_number: "GTA",
+  transport: "Transport",
+  distancia_km: "Distance (km)",
+  transportadora: "Carrier",
+  placa_veiculo: "Plate",
+  property_dfid: "Property",
+  car: "CAR",
+  municipality: "Municipality",
+  state: "State",
+  nota: "Note",
+};
+
+const PAYLOAD_KEY_LABELS_ES: Record<string, string> = {
+  occurred_at: "Fecha",
+  birth_date_precision: "Precisión de la fecha",
+  weight_kg: "Peso (kg)",
+  location: "Lugar",
+  source: "Origen",
+  vaccine: "Vacuna",
+  dose: "Dosis",
+  veterinarian: "Veterinario",
+  lote_vacina: "Lote",
+  treatment: "Tratamiento",
+  dose_ml: "Dosis (ml)",
+  reason: "Motivo",
+  motivo_baixa: "Motivo",
+  reactivation_reason: "Motivo",
+  classification: "Clasificación",
+  category: "Categoría",
+  frame_score: "Frame",
+  musculosidade: "Musculatura",
+  pelagem: "Pelaje",
+  acabamento_gordura: "Terminación",
+  conformacao: "Conformación",
+  escore_corporal: "Condición corporal",
+  aptidao_reprodutiva: "Aptitud reproductiva",
+  peso_estimado_carcaca_kg: "Canal est. (kg)",
+  from_location: "Origen",
+  to_location: "Destino",
+  from_car: "CAR origen",
+  to_car: "CAR destino",
+  from_municipality: "Municipio origen",
+  to_municipality: "Municipio destino",
+  from_state: "Estado origen",
+  to_state: "Estado destino",
+  from_coordinates: "Coord. origen",
+  to_coordinates: "Coord. destino",
+  coordinates: "Coordenadas",
+  movement_reason: "Motivo",
+  gta_number: "GTA",
+  transport: "Transporte",
+  distancia_km: "Distancia (km)",
+  transportadora: "Transportista",
+  placa_veiculo: "Patente",
+  property_dfid: "Establecimiento",
+  car: "CAR",
+  municipality: "Municipio",
+  state: "Estado",
+  nota: "Observación",
+};
+
+function payloadKeyLabel(key: string, locale: MetadataLocale): string {
+  const map = locale === "en" ? PAYLOAD_KEY_LABELS_EN : locale === "es" ? PAYLOAD_KEY_LABELS_ES : PAYLOAD_KEY_LABELS;
+  return map[key] || PAYLOAD_KEY_LABELS[key] || key;
+}
+
 type PartnerSummaryField = {
   key: string;
   value: unknown;
@@ -2110,12 +2213,22 @@ export default function PublicItem() {
   }, [events, latestProofOfLife]);
 
   const proofOfLifeStatusLabel = useMemo(() => {
-    if (!latestProofOfLife) return "Unknown";
+    if (!latestProofOfLife) return localized(metadataLocale, "Desconhecido", "Unknown", "Desconocido");
     const isActive = latestProofOfLife.activityStatus?.toLowerCase() === "active";
     const hasLocation = latestProofOfLife.latitude !== null && latestProofOfLife.longitude !== null;
-    if (isActive && hasLocation) return "Active & Located";
+    if (isActive && hasLocation) return localized(metadataLocale, "Ativo e localizado", "Active & Located", "Activo y localizado");
     return toTitle(latestProofOfLife.activityStatus);
-  }, [latestProofOfLife]);
+  }, [latestProofOfLife, metadataLocale]);
+
+  // The tab title follows the page language (index.html ships a Portuguese title).
+  useEffect(() => {
+    if (!item?.dfid) return;
+    const previous = document.title;
+    document.title = `${item.dfid} · ${localized(metadataLocale, "Página pública do animal", "Public animal page", "Página pública del animal")} · DeFarm`;
+    return () => {
+      document.title = previous;
+    };
+  }, [item?.dfid, metadataLocale]);
 
   const journeyPoints = useMemo<JourneyPointDef[]>(() => {
     const points: JourneyPoint[] = [];
@@ -2991,19 +3104,19 @@ export default function PublicItem() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
               <p className="text-emerald-900">
-                <span className="font-medium">Location:</span>{" "}
+                <span className="font-medium">{localized(metadataLocale, "Local", "Location", "Ubicación")}:</span>{" "}
                 {latestProofOfLife.latitude !== null && latestProofOfLife.longitude !== null
                   ? `${latestProofOfLife.latitude.toFixed(4)}, ${latestProofOfLife.longitude.toFixed(4)}`
-                  : "Unavailable"}
+                  : localized(metadataLocale, "Indisponível", "Unavailable", "No disponible")}
               </p>
               <p className="text-emerald-900">
-                <span className="font-medium">Status:</span> {proofOfLifeStatusLabel}
+                <span className="font-medium">{localized(metadataLocale, "Situação", "Status", "Estado")}:</span> {proofOfLifeStatusLabel}
               </p>
               <p className="text-emerald-900">
-                <span className="font-medium">Signal:</span> {toTitle(latestProofOfLife.signalQuality)}
+                <span className="font-medium">{localized(metadataLocale, "Sinal", "Signal", "Señal")}:</span> {toTitle(latestProofOfLife.signalQuality)}
               </p>
               <p className="text-emerald-900">
-                <span className="font-medium">Device:</span> {latestProofOfLife.deviceId || "Unknown"}
+                <span className="font-medium">{localized(metadataLocale, "Dispositivo", "Device", "Dispositivo")}:</span> {latestProofOfLife.deviceId || localized(metadataLocale, "Desconhecido", "Unknown", "Desconocido")}
               </p>
             </div>
             <div className="mt-3 border-t border-emerald-200/80 pt-3">
@@ -3691,7 +3804,7 @@ export default function PublicItem() {
                     <div className="flex items-center gap-3 mb-3">
                       <span className="text-xs font-bold text-foreground bg-stone-100 px-2.5 py-1 rounded-full">{year}</span>
                       <div className="flex-1 h-px bg-stone-200" />
-                      <span className="text-[10px] text-muted-foreground">{yearEvents.length} evento{yearEvents.length !== 1 ? "s" : ""}</span>
+                      <span className="text-[10px] text-muted-foreground">{yearEvents.length} {yearEvents.length !== 1 ? localized(metadataLocale, "eventos", "events", "eventos") : localized(metadataLocale, "evento", "event", "evento")}</span>
                     </div>
                     <div className="relative ml-3">
                       <div className="absolute left-[9px] top-3 bottom-3 w-[1px] bg-stone-150" style={{ backgroundColor: "#e8e5e0" }} />
@@ -3755,7 +3868,7 @@ export default function PublicItem() {
                                           const isCoordField = k.includes("coordinates") && typeof v === "object" && v !== null && "lat" in (v as Record<string, unknown>) && "lon" in (v as Record<string, unknown>);
                                           return (
                                             <div key={k} className="flex gap-1.5">
-                                              <span className="text-muted-foreground shrink-0">{PAYLOAD_KEY_LABELS[k] || k}:</span>
+                                              <span className="text-muted-foreground shrink-0">{payloadKeyLabel(k, metadataLocale)}:</span>
                                               {isCarField ? (
                                                 <span
                                                   className="text-primary font-mono truncate"
@@ -4052,7 +4165,7 @@ export default function PublicItem() {
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Widget Embed</DialogTitle>
-            <DialogDescription>Cole este código no seu site para exibir a rastreabilidade deste animal.</DialogDescription>
+            <DialogDescription>{localized(metadataLocale, "Cole este código no seu site para exibir a rastreabilidade deste animal.", "Paste this code on your website to show this animal's traceability.", "Pega este código en tu sitio para mostrar la trazabilidad de este animal.")}</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="rounded-lg border border-stone-200 overflow-hidden">
@@ -4060,11 +4173,11 @@ export default function PublicItem() {
                 src={`/embed/item/${item?.dfid || ""}`}
                 className="w-full border-0"
                 style={{ height: "160px" }}
-                title="Embed preview"
+                title={localized(metadataLocale, "Prévia do embed", "Embed preview", "Vista previa del embed")}
               />
             </div>
             <div className="rounded-lg bg-stone-50 p-3">
-              <p className="text-xs uppercase tracking-wide text-stone-500 font-semibold mb-2">Código HTML</p>
+              <p className="text-xs uppercase tracking-wide text-stone-500 font-semibold mb-2">{localized(metadataLocale, "Código HTML", "HTML code", "Código HTML")}</p>
               <pre className="text-xs font-mono text-foreground break-all whitespace-pre-wrap select-all">{`<iframe src="https://defarm.net/embed/item/${item?.dfid || ""}" width="100%" height="160" frameborder="0" style="border-radius:12px;border:1px solid #e5e5e5;"></iframe>`}</pre>
             </div>
             <Button
@@ -4073,11 +4186,11 @@ export default function PublicItem() {
               className="w-full"
               onClick={() => {
                 navigator.clipboard.writeText(`<iframe src="https://defarm.net/embed/item/${item?.dfid || ""}" width="100%" height="160" frameborder="0" style="border-radius:12px;border:1px solid #e5e5e5;"></iframe>`);
-                toast({ title: "Código copiado" });
+                toast({ title: localized(metadataLocale, "Código copiado", "Code copied", "Código copiado") });
               }}
             >
               <Copy className="h-3.5 w-3.5 mr-1.5" />
-              Copiar código
+              {localized(metadataLocale, "Copiar código", "Copy code", "Copiar código")}
             </Button>
           </div>
         </DialogContent>
@@ -4101,30 +4214,30 @@ export default function PublicItem() {
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Proof of Life · CowPro</DialogTitle>
-            <DialogDescription>Últimos check-ins públicos (mais recente primeiro).</DialogDescription>
+            <DialogDescription>{localized(metadataLocale, "Últimos check-ins públicos (mais recente primeiro).", "Latest public check-ins (most recent first).", "Últimos check-ins públicos (más reciente primero).")}</DialogDescription>
           </DialogHeader>
 
           {proofOfLifeEvents.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhum check-in encontrado para este item.</p>
+            <p className="text-sm text-muted-foreground">{localized(metadataLocale, "Nenhum check-in encontrado para este item.", "No check-ins found for this item.", "No se encontraron check-ins para este animal.")}</p>
           ) : (
             <div className="space-y-2 max-h-[60vh] overflow-y-auto pr-1">
               {proofOfLifeEvents.map((checkin, index) => (
                 <div key={`${checkin.eventId}-${index}`} className="rounded-lg border border-border p-3 space-y-1">
                   <p className="text-xs text-muted-foreground">{formatUtcDateTime(checkin.occurredAt)}</p>
                   <p className="text-sm text-foreground">
-                    <span className="font-medium">Location:</span>{" "}
+                    <span className="font-medium">{localized(metadataLocale, "Local", "Location", "Ubicación")}:</span>{" "}
                     {checkin.latitude !== null && checkin.longitude !== null
                       ? `${checkin.latitude.toFixed(4)}, ${checkin.longitude.toFixed(4)}`
-                      : "Unavailable"}
+                      : localized(metadataLocale, "Indisponível", "Unavailable", "No disponible")}
                   </p>
                   <p className="text-sm text-foreground">
-                    <span className="font-medium">Status:</span> {toTitle(checkin.activityStatus)}
+                    <span className="font-medium">{localized(metadataLocale, "Situação", "Status", "Estado")}:</span> {toTitle(checkin.activityStatus)}
                   </p>
                   <p className="text-sm text-foreground">
-                    <span className="font-medium">Signal:</span> {toTitle(checkin.signalQuality)}
+                    <span className="font-medium">{localized(metadataLocale, "Sinal", "Signal", "Señal")}:</span> {toTitle(checkin.signalQuality)}
                   </p>
                   <p className="text-sm text-foreground">
-                    <span className="font-medium">Device:</span> {checkin.deviceId || "Unknown"}
+                    <span className="font-medium">{localized(metadataLocale, "Dispositivo", "Device", "Dispositivo")}:</span> {checkin.deviceId || localized(metadataLocale, "Desconhecido", "Unknown", "Desconocido")}
                   </p>
                 </div>
               ))}
@@ -4141,7 +4254,7 @@ export default function PublicItem() {
           </DialogHeader>
 
           {weightHistory.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhuma pesagem pública disponível.</p>
+            <p className="text-sm text-muted-foreground">{localized(metadataLocale, "Nenhuma pesagem pública disponível.", "No public weighings available.", "No hay pesajes públicos disponibles.")}</p>
           ) : (
             <div className="space-y-4">
               <div className="h-52 w-full">
@@ -4393,7 +4506,7 @@ export default function PublicItem() {
                     <p className="text-xs font-medium text-foreground">{localized(metadataLocale, "Identidade", "Identity", "Identidad")}</p>
                     <div className="grid grid-cols-2 gap-1 text-xs">
                       {Object.entries(cidViewContent.data.identity as Record<string, unknown>).filter(([, v]) => v != null && !Array.isArray(v)).map(([k, v]) => (
-                        <div key={k} className="flex gap-1.5"><span className="text-muted-foreground">{PAYLOAD_KEY_LABELS[k] || k}:</span><span className="font-mono">{String(v)}</span></div>
+                        <div key={k} className="flex gap-1.5"><span className="text-muted-foreground">{payloadKeyLabel(k, metadataLocale)}:</span><span className="font-mono">{String(v)}</span></div>
                       ))}
                     </div>
                   </div>
@@ -4431,7 +4544,7 @@ export default function PublicItem() {
                     <p className="text-xs font-medium text-foreground">Dados do animal</p>
                     <div className="grid grid-cols-2 gap-1 text-xs">
                       {Object.entries((cidViewContent.data.business as Record<string, unknown>)).filter(([k, v]) => v != null && k !== "metadata" && typeof v !== "object").map(([k, v]) => (
-                        <div key={k} className="flex gap-1.5"><span className="text-muted-foreground">{PAYLOAD_KEY_LABELS[k] || k}:</span><span className="font-mono">{String(v)}</span></div>
+                        <div key={k} className="flex gap-1.5"><span className="text-muted-foreground">{payloadKeyLabel(k, metadataLocale)}:</span><span className="font-mono">{String(v)}</span></div>
                       ))}
                     </div>
                   </div>

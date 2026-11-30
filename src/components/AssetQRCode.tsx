@@ -367,7 +367,7 @@ export function AssetQRCode({
         <ChainMark chain={valueChain} />
         <div className="pointer-events-none absolute inset-[10px] rounded-2xl border border-primary/15" aria-hidden="true" />
         <CornerTicks />
-        <SecurityStrip label="DeFarm · Public animal page" />
+        <SecurityStrip label={`DeFarm · ${L("Página pública do animal", "Public animal page", "Página pública del animal")}`} />
 
         <div className="relative z-10 flex flex-col items-center gap-4">
           <div className="transition-transform group-hover:scale-105">
@@ -423,7 +423,7 @@ export function AssetQRCode({
               <ChainMark chain={valueChain} />
               <div className="pointer-events-none absolute inset-[10px] rounded-[20px] border border-primary/15" aria-hidden="true" />
               <CornerTicks />
-              <SecurityStrip label="DeFarm · Traceability certificate" />
+              <SecurityStrip label={`DeFarm · ${L("Certificado de rastreabilidade", "Traceability certificate", "Certificado de trazabilidad")}`} />
               <div className="relative z-10 flex flex-col items-center gap-6">
                 <DiamondQR dfid={dfid} size={220} />
 
@@ -482,7 +482,7 @@ export function AssetQRCode({
                           type="button"
                           onClick={() => void handleCopy(latestCid, "CID")}
                           className="text-muted-foreground hover:text-foreground"
-                          aria-label="Copiar CID"
+                          aria-label={L("Copiar CID", "Copy CID", "Copiar CID")}
                         >
                           <Copy className="h-3 w-3" />
                         </button>
