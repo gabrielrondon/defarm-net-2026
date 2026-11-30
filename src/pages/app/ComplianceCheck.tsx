@@ -352,7 +352,11 @@ export default function ComplianceCheck() {
 
             <Card>
               <CardContent className="p-6">
-                <ScoreGauge score={result.score} />
+                {result.verdict === "INCOMPLETE" ? (
+                  <p className="text-sm text-muted-foreground text-center">Sem nota: o desmatamento não foi verificado para esta área.</p>
+                ) : (
+                  <ScoreGauge score={result.score} />
+                )}
               </CardContent>
             </Card>
 
