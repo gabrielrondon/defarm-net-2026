@@ -42,6 +42,7 @@ const verdictConfig = {
   COMPLIANT: { icon: ShieldCheck, label: "Conforme", color: "text-green-500", bg: "bg-green-500/10 border-green-500/30" },
   NON_COMPLIANT: { icon: ShieldX, label: "Não Conforme", color: "text-red-500", bg: "bg-red-500/10 border-red-500/30" },
   PARTIAL: { icon: ShieldAlert, label: "Parcialmente Conforme", color: "text-yellow-500", bg: "bg-yellow-500/10 border-yellow-500/30" },
+  INCOMPLETE: { icon: ShieldAlert, label: "Incompleto: desmatamento não verificado", color: "text-amber-600", bg: "bg-amber-500/10 border-amber-500/30" },
   INCONCLUSIVE: { icon: AlertTriangle, label: "Inconclusivo", color: "text-muted-foreground", bg: "bg-muted border-border" },
 };
 
@@ -219,7 +220,7 @@ export default function ComplianceCheck() {
     }
   };
 
-  const verdictInfo = result ? verdictConfig[result.verdict] : null;
+  const verdictInfo = result ? (verdictConfig[result.verdict as keyof typeof verdictConfig] ?? verdictConfig.INCONCLUSIVE) : null;
   const VerdictIcon = verdictInfo?.icon;
 
   return (

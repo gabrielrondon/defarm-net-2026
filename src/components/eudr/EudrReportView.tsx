@@ -35,6 +35,7 @@ import {
 const verdictIcon = {
   COMPLIANT: CheckCircle2,
   PARTIAL: AlertTriangle,
+  INCOMPLETE: AlertTriangle,
   NON_COMPLIANT: XCircle,
 } as const;
 
