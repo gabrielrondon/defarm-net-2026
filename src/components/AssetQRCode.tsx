@@ -192,9 +192,9 @@ export function AssetQRCode({
   const handleCopy = async (value: string, label: string) => {
     try {
       await navigator.clipboard.writeText(value);
-      toast({ title: `${label} copiado` });
+      toast({ title: L(`${label} copiado`, `${label} copied`, `${label} copiado`) });
     } catch {
-      toast({ title: `Falha ao copiar ${label.toLowerCase()}`, variant: "destructive" });
+      toast({ title: L(`Falha ao copiar ${label.toLowerCase()}`, `Failed to copy ${label.toLowerCase()}`, `Fallo al copiar ${label.toLowerCase()}`), variant: "destructive" });
     }
   };
 
@@ -220,7 +220,7 @@ export function AssetQRCode({
     canvas.width = 1240;
     canvas.height = 1754;
     const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("Canvas indisponível");
+    if (!ctx) throw new Error(L("Canvas indisponível", "Canvas unavailable", "Canvas no disponible"));
 
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -231,7 +231,7 @@ export function AssetQRCode({
 
     ctx.fillStyle = "#6b7280";
     ctx.font = "400 24px Arial";
-    ctx.fillText("Certificado de Rastreabilidade", 80, 145);
+    ctx.fillText(L("Certificado de Rastreabilidade", "Traceability Certificate", "Certificado de Trazabilidad"), 80, 145);
 
     ctx.drawImage(qrImage, 270, 220, 700, 700);
 
@@ -251,15 +251,15 @@ export function AssetQRCode({
       y += 44;
     };
 
-    drawLine(canonicalIdLabel || "Identificador", canonicalIdValue || null);
-    drawLine("Registro de identidade", identityHash || null);
-    drawLine("Último CID", latestCid || null);
+    drawLine(canonicalIdLabel || L("Identificador", "Identifier", "Identificador"), canonicalIdValue || null);
+    drawLine(L("Registro de identidade", "Identity record", "Registro de identidad"), identityHash || null);
+    drawLine(L("Último CID", "Latest CID", "Último CID"), latestCid || null);
     drawLine("URL", publicUrl);
 
     return await new Promise((resolve, reject) => {
       canvas.toBlob((blob) => {
         if (!blob) {
-          reject(new Error("Falha ao gerar PNG"));
+          reject(new Error(L("Falha ao gerar PNG", "Failed to generate PNG", "Fallo al generar PNG")));
           return;
         }
         resolve(blob);
@@ -279,7 +279,7 @@ export function AssetQRCode({
 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(12);
-    doc.text("Certificado de Rastreabilidade", 48, 72);
+    doc.text(L("Certificado de Rastreabilidade", "Traceability Certificate", "Certificado de Trazabilidad"), 48, 72);
 
     doc.addImage(qrDataUrl, "PNG", 140, 100, 320, 320);
 
@@ -295,9 +295,9 @@ export function AssetQRCode({
     };
 
     line("DFID", dfid);
-    line(canonicalIdLabel || "Identificador", canonicalIdValue || null);
-    line("Registro de identidade", identityHash || null);
-    line("Último CID", latestCid || null);
+    line(canonicalIdLabel || L("Identificador", "Identifier", "Identificador"), canonicalIdValue || null);
+    line(L("Registro de identidade", "Identity record", "Registro de identidad"), identityHash || null);
+    line(L("Último CID", "Latest CID", "Último CID"), latestCid || null);
     line("URL", publicUrl);
 
     return doc.output("blob");
@@ -317,7 +317,7 @@ export function AssetQRCode({
       const blob = await generatePngCardBlob();
       downloadBlob(blob, `${dfid}-certificado.png`);
     } catch (err) {
-      toast({ title: "Falha ao baixar PNG", description: err instanceof Error ? err.message : "Erro", variant: "destructive" });
+      toast({ title: L("Falha ao baixar PNG", "Failed to download PNG", "Fallo al descargar PNG"), description: err instanceof Error ? err.message : L("Erro", "Error", "Error"), variant: "destructive" });
     }
   };
 
@@ -326,7 +326,7 @@ export function AssetQRCode({
       const blob = await generatePdfBlob();
       downloadBlob(blob, `${dfid}-certificado.pdf`);
     } catch (err) {
-      toast({ title: "Falha ao baixar PDF", description: err instanceof Error ? err.message : "Erro", variant: "destructive" });
+      toast({ title: L("Falha ao baixar PDF", "Failed to download PDF", "Fallo al descargar PDF"), description: err instanceof Error ? err.message : L("Erro", "Error", "Error"), variant: "destructive" });
     }
   };
 
@@ -340,7 +340,7 @@ export function AssetQRCode({
     let shared = false;
     if (navigator.share) {
       try {
-        await navigator.share({ title: "Certificado DeFarm", text: `Rastreabilidade DeFarm: ${dfid}`, url: publicUrl });
+        await navigator.share({ title: L("Certificado DeFarm", "DeFarm Certificate", "Certificado DeFarm"), text: `${L("Rastreabilidade DeFarm", "DeFarm traceability", "Trazabilidad DeFarm")}: ${dfid}`, url: publicUrl });
         shared = true;
       } catch (err) {
         // User cancelled the native sheet — the link is still copied below.
@@ -351,9 +351,9 @@ export function AssetQRCode({
     }
     const copied = await copyPromise;
     if (copied) {
-      toast({ title: shared ? "Compartilhado · link copiado" : "Link copiado" });
+      toast({ title: shared ? L("Compartilhado · link copiado", "Shared · link copied", "Compartido · enlace copiado") : L("Link copiado", "Link copied", "Enlace copiado") });
     } else if (!shared) {
-      toast({ title: "Falha ao compartilhar link", variant: "destructive" });
+      toast({ title: L("Falha ao compartilhar link", "Failed to share link", "Fallo al compartir el enlace"), variant: "destructive" });
     }
   };
 
@@ -456,9 +456,9 @@ export function AssetQRCode({
                         </a>
                         <button
                           type="button"
-                          onClick={() => void handleCopy(identityHash, "Hash de identidade")}
+                          onClick={() => void handleCopy(identityHash, L("Hash de identidade", "Identity hash", "Hash de identidad"))}
                           className="text-muted-foreground hover:text-foreground"
-                          aria-label="Copiar hash de identidade"
+                          aria-label={L("Copiar hash de identidade", "Copy identity hash", "Copiar hash de identidad")}
                         >
                           <Copy className="h-3 w-3" />
                         </button>
