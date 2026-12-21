@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
 import esalqtecLogo from "@/assets/partners/esalqtec.png";
 import stellarLogo from "@/assets/partners/stellar.png";
-import rbbLogo from "@/assets/partners/rbb.png";
 import cowproLogo from "@/assets/partners/cowpro.png";
 import gerbovLogo from "@/assets/partners/gerbov.png";
 import {
@@ -14,7 +13,6 @@ import {
 const partners = [
   { name: "EsalqTec", logo: esalqtecLogo, relationKey: "esalqtec" as const, url: "https://esalqtec.com.br/incubadas-e-associadas/", height: "h-10" },
   { name: "Stellar Development Foundation", logo: stellarLogo, relationKey: "stellar" as const, url: undefined, height: "h-10" },
-  { name: "Rede Blockchain Brasil", logo: rbbLogo, relationKey: "rbb" as const, url: "https://rbb.defarm.net", height: "h-10" },
   { name: "Cow Pro", logo: cowproLogo, relationKey: "cowpro" as const, url: undefined, height: "h-7" },
   { name: "Gerbov", logo: gerbovLogo, relationKey: "gerbov" as const, url: "https://gerbov.com.br", height: "h-9" },
 ];
